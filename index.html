@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Invoice Management – FSAD Exam</title>
+  <style>
+    /* ---- Reset & Base ---- */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f4f8;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    /* ---- Header ---- */
+    header {
+      background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+      color: #fff;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    }
+    header .logo { font-size: 2rem; }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p  { font-size: .85rem; opacity: .85; margin-top: 2px; }
+
+    /* ---- Layout ---- */
+    main { max-width: 960px; margin: 32px auto; padding: 0 16px; }
+
+    /* ---- Card ---- */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.08);
+      padding: 28px 32px;
+      margin-bottom: 28px;
+    }
+    .card h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #1e40af;
+      border-left: 4px solid #3b82f6;
+      padding-left: 10px;
+      margin-bottom: 20px;
+    }
+
+    /* ---- Form ---- */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+    label { display: block; font-size: .8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: .92rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #3b82f6; }
+    textarea { resize: vertical; min-height: 70px; }
+
+    /* ---- Buttons ---- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 22px;
+      border: none;
+      border-radius: 8px;
+      font-size: .92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .1s, box-shadow .2s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: #1e40af; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; box-shadow: 0 4px 12px rgba(30,64,175,.3); }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover { background: #15803d; box-shadow: 0 4px 12px rgba(22,163,74,.3); }
+    .btn-row { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+
+    /* ---- Alert ---- */
+    .alert {
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: .88rem;
+      margin-top: 14px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .alert-error   { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    /* ---- Filter row ---- */
+    .filter-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .filter-row > div { flex: 1; min-width: 160px; }
+
+    /* ---- Table ---- */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    thead tr { background: #1e40af; color: #fff; }
+    thead th { padding: 11px 12px; text-align: left; font-weight: 600; white-space: nowrap; }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:hover { background: #eff6ff; }
+    tbody td { padding: 10px 12px; vertical-align: middle; border-bottom: 1px solid #e2e8f0; }
+
+    /* ---- Status badge ---- */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: .75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-PAID      { background:#dcfce7; color:#166534; }
+    .badge-PENDING   { background:#fef9c3; color:#854d0e; }
+    .badge-DRAFT     { background:#e2e8f0; color:#475569; }
+    .badge-CANCELLED { background:#fee2e2; color:#991b1b; }
+
+    /* ---- Empty state ---- */
+    .empty { text-align:center; padding: 30px; color: #94a3b8; font-style: italic; }
+
+    /* ---- Spinner ---- */
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 3px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+      text-align: center;
+      padding: 24px;
+      font-size: .78rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🧾</div>
+  <div>
+    <h1>Invoice Management System</h1>
+    <p>KLEF University · FSAD End Exam · com.klef.fsad.exam</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- ====== ADD INVOICE ====== -->
+  <div class="card">
+    <h2>➕ Add Invoice (POST)</h2>
+    <div class="form-grid">
+      <div>
+        <label>Invoice ID <span style="color:red">*</span></label>
+        <input type="number" id="invoiceId" placeholder="e.g. 1001" required />
+      </div>
+      <div>
+        <label>Name <span style="color:red">*</span></label>
+        <input type="text" id="name" placeholder="Customer / Company name" required />
+      </div>
+      <div>
+        <label>Invoice Date <span style="color:red">*</span></label>
+        <input type="date" id="date" required />
+      </div>
+      <div>
+        <label>Status <span style="color:red">*</span></label>
+        <select id="status">
+          <option value="DRAFT">DRAFT</option>
+          <option value="PENDING">PENDING</option>
+          <option value="PAID">PAID</option>
+          <option value="CANCELLED">CANCELLED</option>
+        </select>
+      </div>
+      <div>
+        <label>Customer Email</label>
+        <input type="email" id="customerEmail" placeholder="customer@example.com" />
+      </div>
+      <div>
+        <label>Amount (₹)</label>
+        <input type="number" id="amount" placeholder="0.00" step="0.01" />
+      </div>
+      <div class="full">
+        <label>Description</label>
+        <textarea id="description" placeholder="Brief description of services / goods…"></textarea>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="addInvoice()">
+        <span>🚀</span> Add Invoice
+      </button>
+      <button class="btn" style="background:#e2e8f0;color:#475569" onclick="clearForm()">
+        🗑️ Clear
+      </button>
+    </div>
+
+    <div id="addAlert" class="alert"></div>
+  </div>
+
+  <!-- ====== GET ALL INVOICES ====== -->
+  <div class="card">
+    <h2>📋 All Invoices (GET)</h2>
+    <div class="filter-row">
+      <div>
+        <label>Filter by Status</label>
+        <select id="filterStatus">
+          <option value="">All statuses</option>
+          <option value="DRAFT">DRAFT</option>
+          <option value="PENDING">PENDING</option>
+          <option value="PAID">PAID</option>
+          <option value="CANCELLED">CANCELLED</option>
+        </select>
+      </div>
+      <div>
+        <label>Search by ID</label>
+        <input type="number" id="searchId" placeholder="Invoice ID…" />
+      </div>
+      <div style="display:flex;gap:8px;flex:0;min-width:220px;align-items:flex-end">
+        <button class="btn btn-success" onclick="fetchInvoices()" style="flex:1">
+          🔍 Fetch
+        </button>
+        <button class="btn" style="background:#e2e8f0;color:#475569;flex:1" onclick="clearTable()">
+          ✕ Clear
+        </button>
+      </div>
+    </div>
+
+    <div id="getAlert" class="alert"></div>
+    <div class="table-wrap">
+      <table id="invoiceTable">
+        <thead>
+          <tr>
+            <th>Invoice ID</th>
+            <th>Name</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Email</th>
+            <th>Amount (₹)</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody id="invoiceBody">
+          <tr><td colspan="7" class="empty">Click "Fetch" to load invoices.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<footer>KLEF University · FSAD End Exam · Spring Boot + JPA · Invoice Management System</footer>
+
+<script>
+  const BASE = 'http://localhost:8080/api/invoices';
+
+  // ---- Add Invoice (POST) ----
+  async function addInvoice() {
+    const id    = document.getElementById('invoiceId').value.trim();
+    const name  = document.getElementById('name').value.trim();
+    const date  = document.getElementById('date').value;
+    const status = document.getElementById('status').value;
+
+    if (!id || !name || !date || !status) {
+      showAlert('addAlert', 'error', 'Invoice ID, Name, Date and Status are required.');
+      return;
+    }
+
+    const payload = {
+      invoiceId     : parseInt(id),
+      name,
+      date,
+      status,
+      customerEmail : document.getElementById('customerEmail').value.trim() || null,
+      amount        : parseFloat(document.getElementById('amount').value) || null,
+      description   : document.getElementById('description').value.trim() || null
+    };
+
+    try {
+      const res = await fetch(`${BASE}/add`, {
+        method  : 'POST',
+        headers : { 'Content-Type': 'application/json' },
+        body    : JSON.stringify(payload)
+      });
+      const text = await res.text();
+      if (res.ok) {
+        showAlert('addAlert', 'success', '✅ ' + text);
+        clearForm();
+      } else {
+        showAlert('addAlert', 'error', '❌ ' + text);
+      }
+    } catch (e) {
+      showAlert('addAlert', 'error', '❌ Cannot connect to backend. Is Spring Boot running?');
+    }
+  }
+
+  // ---- Fetch Invoices (GET) ----
+  async function fetchInvoices() {
+    const statusFilter = document.getElementById('filterStatus').value;
+    const idSearch     = document.getElementById('searchId').value.trim();
+
+    let url;
+    if (idSearch) {
+      url = `${BASE}/${idSearch}`;
+    } else if (statusFilter) {
+      url = `${BASE}/status/${statusFilter}`;
+    } else {
+      url = `${BASE}/all`;
+    }
+
+    try {
+      const res  = await fetch(url);
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        showAlert('getAlert', 'error', '❌ ' + (data || 'Error fetching data.'));
+        renderTable([]);
+        return;
+      }
+
+      hideAlert('getAlert');
+      const list = Array.isArray(data) ? data : [data];
+      renderTable(list);
+    } catch (e) {
+      showAlert('getAlert', 'error', '❌ Cannot connect to backend. Is Spring Boot running?');
+    }
+  }
+
+  // ---- Render table rows ----
+  function renderTable(invoices) {
+    const tbody = document.getElementById('invoiceBody');
+    if (!invoices.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty">No invoices found.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = invoices.map(inv => `
+      <tr>
+        <td><strong>${inv.invoiceId}</strong></td>
+        <td>${inv.name}</td>
+        <td>${inv.date}</td>
+        <td><span class="badge badge-${inv.status}">${inv.status}</span></td>
+        <td>${inv.customerEmail || '–'}</td>
+        <td>${inv.amount != null ? '₹' + Number(inv.amount).toLocaleString('en-IN', {minimumFractionDigits:2}) : '–'}</td>
+        <td>${inv.description || '–'}</td>
+      </tr>`).join('');
+  }
+
+  // ---- Helpers ----
+  function showAlert(id, type, msg) {
+    const el = document.getElementById(id);
+    el.className = `alert alert-${type} show`;
+    el.textContent = msg;
+  }
+  function hideAlert(id) {
+    document.getElementById(id).className = 'alert';
+  }
+  function clearForm() {
+    ['invoiceId','name','date','customerEmail','amount','description'].forEach(f => {
+      document.getElementById(f).value = '';
+    });
+    document.getElementById('status').value = 'DRAFT';
+    hideAlert('addAlert');
+  }
+  function clearTable() {
+    document.getElementById('invoiceBody').innerHTML =
+      `<tr><td colspan="7" class="empty">Click "Fetch" to load invoices.</td></tr>`;
+    hideAlert('getAlert');
+  }
+</script>
+
+</body>
+</html>
